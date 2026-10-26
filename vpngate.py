@@ -26,6 +26,7 @@ import os
 import re
 import sys
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from urllib.parse import quote
@@ -677,6 +678,11 @@ def main():
     log("CLOUDFLARE WORKER", f"检测成功: {len(success)}")
     log("CLOUDFLARE WORKER", f"检测失败: {len(failed)}" + (f" (其中 Worker 异常 {len(worker_errors)})" if worker_errors else ""))
     log("CLOUDFLARE WORKER", f"耗时: {elapsed:.1f}s")
+    if worker_errors:
+        log("CLOUDFLARE WORKER", f"检测接口: {WORKER_CHECK_URL}")
+        errors = Counter(r.get("error") or "unknown error" for r in worker_errors)
+        for error, count in errors.most_common(3):
+            log("CLOUDFLARE WORKER", f"Worker 异常 ({count} 次): {error}")
 
     # 硬性失败: Worker 完全不可达 (没有任何一个请求拿到正常响应)
     if uniq and not success and len(worker_errors) == len(uniq):
